@@ -1,5 +1,5 @@
 #!/bin/bash
-set -e
+set -eo pipefail
 
 has_errors=false
 
@@ -68,8 +68,8 @@ for database in $DATABASES; do
 
   if [ "$match" = true ]; then
     echo "Backing up database '${database}'"
-    pg_dump --format=plain --no-owner --no-acl --clean -c "${database}" > "/tmp/${FILENAME}.sql"
-    openssl aes-256-cbc -md md5 -in "/tmp/${FILENAME}.sql" -out "/tmp/${FILENAME}.sql.encrypted" -pass "pass:${B2_ENCRYPTION_KEY}"
+    pg_dump --format=plain --no-owner --no-acl --clean -c "${database}" \
+      | openssl aes-256-cbc -md md5 -out "/tmp/${FILENAME}.sql.encrypted" -pass "pass:${B2_ENCRYPTION_KEY}"
     b2 file upload "${B2_BUCKET}" "/tmp/${FILENAME}.sql.encrypted" "${database}/${FILENAME}.sql.encrypted"
     rm "/tmp/${FILENAME}".*
   else
